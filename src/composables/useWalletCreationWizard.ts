@@ -19,6 +19,7 @@ import {describeKmsError, getKeyCreationSchema, useKmsStore} from '../stores/use
 import {useJsonSchemaForm} from './useJsonSchemaForm.ts';
 
 export type KeyCustody = 'local' | 'kms';
+export type KmsKeySource = 'create' | 'existing';
 export type LocalKeyMethod = 'passphrase' | 'seed' | 'jwk';
 
 export const WIZARD_STEPS = [
@@ -94,6 +95,10 @@ function createWalletCreationWizard() {
     const pluginsError = ref('');
     const kmsPluginId = ref<string | undefined>(undefined);
     const kmsLabel = ref('');
+    // 'existing': the KMS administrator created the wallet and gave its id and API key (Desk has no admin key)
+    const kmsSource = ref<KmsKeySource>('create');
+    const kmsWalletId = ref('');
+    const kmsApiKey = ref('');
 
     const kmsServer = computed(() => kmsServers.value.find(s => s.url === kmsServerUrl.value));
     const kmsPlugin = computed(() => kmsPlugins.value.find(p => p.id === kmsPluginId.value));
@@ -136,7 +141,11 @@ function createWalletCreationWizard() {
         void loadPlugins();
     });
 
-    const isKmsKeyValid = computed(() => !!kmsServer.value && !!kmsPlugin.value && paramsForm.isValid.value);
+    const isKmsKeyValid = computed(() => {
+        if (!kmsServer.value) return false;
+        if (kmsSource.value === 'existing') return kmsWalletId.value.trim() !== '' && kmsApiKey.value.trim() !== '';
+        return !!kmsPlugin.value && paramsForm.isValid.value;
+    });
 
     // ---- navigation ----
     const canProceed = computed(() => {
@@ -173,8 +182,12 @@ function createWalletCreationWizard() {
             rows.push(
                 {label: 'Private key', value: 'Held by a Carmentis KMS'},
                 {label: 'KMS', value: kmsServer.value ? `${kmsServer.value.name} (${kmsServer.value.url})` : ''},
-                {label: 'Plugin', value: kmsPlugin.value?.name ?? ''},
             );
+            if (kmsSource.value === 'existing') {
+                rows.push({label: 'KMS wallet ID', value: kmsWalletId.value.trim()});
+                return rows;
+            }
+            rows.push({label: 'Plugin', value: kmsPlugin.value?.name ?? ''});
             const params = Object.entries(paramsForm.params.value);
             if (params.length > 0) {
                 rows.push({
@@ -213,7 +226,13 @@ function createWalletCreationWizard() {
 
     /** Creates the KMS wallet, then the local wallet; destroys the KMS wallet if the local one can't be saved. */
     async function createKmsBackedWallet(name: string, walletNetwork: Network): Promise<number> {
-        if (!kmsServer.value || !kmsPlugin.value) throw new Error('No KMS or plugin selected');
+        if (!kmsServer.value) throw new Error('No KMS selected');
+        if (kmsSource.value === 'existing') {
+            // nothing to create on the KMS (and so nothing to roll back)
+            const key = await kmsStore.importKmsWallet(kmsServer.value.url, kmsWalletId.value, kmsApiKey.value);
+            return appStore.createWallet(name, key, walletNetwork);
+        }
+        if (!kmsPlugin.value) throw new Error('No plugin selected');
         const kmsKey: KmsKey = await kmsStore.createKmsWallet(kmsServer.value.url, {
             pluginId: kmsPlugin.value.id,
             params: paramsForm.params.value,
@@ -260,7 +279,7 @@ function createWalletCreationWizard() {
         custody, hasKmsServers,
         localMethod, schemeId, seed, passphrase, jwkInput, isJwkValid, generateSeed, generatePassphrase,
         kmsServers, kmsServerUrl, kmsServer, kmsPlugins, isLoadingPlugins, pluginsError, kmsPluginId, kmsPlugin,
-        kmsLabel, paramsForm, loadPlugins, pluginIconUrl: kmsStore.pluginIconUrl,
+        kmsLabel, kmsSource, kmsWalletId, kmsApiKey, paramsForm, loadPlugins, pluginIconUrl: kmsStore.pluginIconUrl,
         summary, isCreating, submit,
     };
 }

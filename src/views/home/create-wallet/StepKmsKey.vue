@@ -2,12 +2,19 @@
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import Message from 'primevue/message';
+import Password from 'primevue/password';
+import SelectButton from 'primevue/selectbutton';
 import Select from 'primevue/select';
 import UiCard from '../../../components/ui/UiCard.vue';
 import SkeletonBlock from '../../../components/ui/SkeletonBlock.vue';
 import FieldNameAndDescription from '../../../components/utils/FieldNameAndDescription.vue';
 import KmsParamsForm from './KmsParamsForm.vue';
 import {useWalletCreationWizard} from '../../../composables/useWalletCreationWizard.ts';
+
+const SOURCE_OPTIONS = [
+    {label: 'Create a new key', value: 'create'},
+    {label: 'Use an existing KMS wallet', value: 'existing'},
+];
 
 const {
     walletName,
@@ -19,6 +26,9 @@ const {
     isLoadingPlugins,
     pluginsError,
     kmsLabel,
+    kmsSource,
+    kmsWalletId,
+    kmsApiKey,
     loadPlugins,
     pluginIconUrl,
 } = useWalletCreationWizard();
@@ -26,6 +36,15 @@ const {
 
 <template>
     <div class="space-y-4">
+        <SelectButton
+            v-model="kmsSource"
+            :options="SOURCE_OPTIONS"
+            optionLabel="label"
+            optionValue="value"
+            :allow-empty="false"
+            aria-label="Key source"
+        />
+
         <UiCard title="KMS server" subtitle="The server that generates and keeps the private key.">
             <Select
                 v-model="kmsServerUrl"
@@ -45,7 +64,31 @@ const {
             </Select>
         </UiCard>
 
-        <UiCard title="Plugin" subtitle="How the KMS generates and protects the private key.">
+        <UiCard
+            v-if="kmsSource === 'existing'"
+            title="KMS wallet"
+            subtitle="The credentials given by the KMS administrator. Desk won't create anything on the KMS."
+        >
+            <div class="space-y-4">
+                <div>
+                    <FieldNameAndDescription name="Wallet ID" description="Identifier of the wallet on the KMS." input-id="kms-wallet-id" />
+                    <InputText id="kms-wallet-id" v-model="kmsWalletId" autocomplete="off" fluid />
+                </div>
+                <div>
+                    <FieldNameAndDescription name="Wallet API key" description="The key starting with wlt_, used to sign." input-id="kms-api-key" />
+                    <Password
+                        v-model="kmsApiKey"
+                        input-id="kms-api-key"
+                        :feedback="false"
+                        toggle-mask
+                        autocomplete="off"
+                        fluid
+                    />
+                </div>
+            </div>
+        </UiCard>
+
+        <UiCard v-if="kmsSource === 'create'" title="Plugin" subtitle="How the KMS generates and protects the private key.">
             <SkeletonBlock v-if="isLoadingPlugins" :lines="2" />
 
             <Message v-else-if="pluginsError" severity="error" :closable="false">
@@ -88,7 +131,7 @@ const {
         </UiCard>
 
         <UiCard
-            v-if="kmsPlugin && !isLoadingPlugins"
+            v-if="kmsSource === 'create' && kmsPlugin && !isLoadingPlugins"
             title="Key parameters"
             :subtitle="`Options of the ${kmsPlugin.name} plugin. Keep the defaults if unsure.`"
         >

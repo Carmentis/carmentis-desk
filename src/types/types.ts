@@ -41,7 +41,7 @@ export const JwkKeySchema = v.object({
 /**
  * A key held by a Carmentis KMS wallet.
  *
- * The whole object is stored in Stronghold: it holds the wallet API key and the admin key seed.
+ * The whole object is stored in Stronghold: it holds the wallet API key and, if Desk created the wallet, the admin key seed.
  */
 export const KmsKeySchema = v.object({
     keyType: v.literal(KeyType.KMS),
@@ -64,11 +64,14 @@ export const KmsKeySchema = v.object({
     /** Public JWK of the wallet key, cached to avoid a request at each load. */
     publicJwk: v.unknown(),
 
-    /** Admin key of the KMS wallet (one per wallet), used to sign administration requests. */
-    adminKey: v.object({
+    /**
+     * Admin key of the KMS wallet (one per wallet), used to sign administration requests.
+     * Absent when the wallet was created by the KMS administrator: Desk only got its id and API key.
+     */
+    adminKey: v.optional(v.object({
         schemeId: v.number(),
         seed: v.string(),
-    }),
+    })),
 })
 
 export type KmsKey = v.InferOutput<typeof KmsKeySchema>

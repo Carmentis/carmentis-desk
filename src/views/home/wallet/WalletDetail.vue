@@ -85,7 +85,7 @@ const alsoDeleteOnKms = ref(true);
 async function deleteWallet() {
     isDeleting.value = true;
     try {
-        if (isKmsWallet.value && alsoDeleteOnKms.value) {
+        if (isKmsWallet.value && walletKmsInfo.value?.canAdministrate && alsoDeleteOnKms.value) {
             await deleteWalletWithKms(walletId.value);
         } else {
             await deleteWalletById(walletId.value);
@@ -163,7 +163,7 @@ const tabs = computed<TabItem[]>(() => [
             :loading="isDeleting"
             @confirm="deleteWallet"
         >
-            <div v-if="isKmsWallet" class="flex items-start gap-3">
+            <div v-if="isKmsWallet && walletKmsInfo?.canAdministrate" class="flex items-start gap-3">
                 <Checkbox v-model="alsoDeleteOnKms" input-id="delete-on-kms" binary :disabled="isDeleting" />
                 <label for="delete-on-kms" class="text-sm">
                     <span class="block font-medium text-fg">Also destroy the wallet on the KMS</span>
@@ -173,6 +173,9 @@ const tabs = computed<TabItem[]>(() => [
                     </span>
                 </label>
             </div>
+            <p v-else-if="isKmsWallet" class="text-sm text-fg-muted">
+                This wallet was created by the KMS administrator: it stays on the KMS, only this device loses its access.
+            </p>
         </ConfirmActionDialog>
     </div>
 

@@ -98,7 +98,7 @@ export const useWalletStore = (walletId: number) => {
     const walletKmsInfo = computed(() => {
         const key = walletKeyObject.value;
         if (key?.keyType !== KeyType.KMS) return undefined;
-        return {serverUrl: key.serverUrl, kmsWalletId: key.kmsWalletId, pluginId: key.pluginId, label: key.label};
+        return {serverUrl: key.serverUrl, kmsWalletId: key.kmsWalletId, pluginId: key.pluginId, label: key.label, canAdministrate: !!key.adminKey};
     })
 
 
