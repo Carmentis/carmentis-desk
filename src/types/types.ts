@@ -4,6 +4,8 @@ import {BinaryEncoding, VirtualBlockchainType} from "@cmts-dev/carmentis-sdk-cor
 export enum KeyType {
     SEED = "SEED",
     JWK = "JWK",
+    /** A native Carmentis private signature key, imported as is (no seed to derive it from). */
+    PRIVATE_KEY = "PRIVATE_KEY",
     /** The private key lives in a Carmentis KMS wallet and never leaves the server. */
     KMS = "KMS",
     // any other key types should be represented here
@@ -36,6 +38,16 @@ export const JwkKeySchema = v.object({
     keyType: v.literal(KeyType.JWK),
 
     jwk: v.unknown(),
+})
+
+export const PrivateKeySchema = v.object({
+    keyType: v.literal(KeyType.PRIVATE_KEY),
+
+    /**
+     * The private signature key, encoded with the default string signature encoder of the SDK
+     * (`sig:<scheme>:sk:<hex>`): the encoding carries the signature scheme.
+     */
+    privateKey: v.string(),
 })
 
 /**
@@ -80,6 +92,7 @@ export type KmsKey = v.InferOutput<typeof KmsKeySchema>
 export const WalletKeySchema = v.variant("keyType", [
     SeedableKeySchema,
     JwkKeySchema,
+    PrivateKeySchema,
     KmsKeySchema,
 ])
 

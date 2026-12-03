@@ -14,6 +14,7 @@ import {AccountDto, AppControllerGetAccountHistoryParams} from "../api/indexer/m
 import {match, P} from "ts-pattern";
 import {DeskLogger} from "../utils/DeskLogger.ts";
 import {WalletUtils} from "../utils/WalletUtils.ts";
+import {decodeNativePrivateKey} from "../utils/nativePrivateKey.ts";
 import {from, useObservable} from "@vueuse/rxjs";
 import {InsertType, liveQuery} from "dexie";
 import {DeskDatabase} from "../db/DeskDatabase.ts";
@@ -95,6 +96,8 @@ export const useWalletStore = (walletId: number) => {
 
     // KMS wallets: the private key never leaves the KMS
     const isKmsWallet = computed(() => walletKeyType.value === KeyType.KMS);
+    // only seed and JWK keys fit in an `.ecw` wallet file
+    const isExportableWallet = computed(() => walletKeyType.value === KeyType.SEED || walletKeyType.value === KeyType.JWK);
     const walletKmsInfo = computed(() => {
         const key = walletKeyObject.value;
         if (key?.keyType !== KeyType.KMS) return undefined;
@@ -123,6 +126,9 @@ export const useWalletStore = (walletId: number) => {
             );
         } else if (key.keyType === KeyType.KMS) {
             return kmsStore.toPrivateKey(key);
+        } else if (key.keyType === KeyType.PRIVATE_KEY) {
+            // the encoding carries the scheme: the fallback scheme is never used
+            return decodeNativePrivateKey(key.privateKey, SignatureSchemeId.SECP256K1);
         } else {
             return JwkPrivateSignatureKey.fromJwk(key.jwk as SignatureJwk);
         }
@@ -472,6 +478,7 @@ export const useWalletStore = (walletId: number) => {
         walletPublicKey,
         walletKeyType,
         isKmsWallet,
+        isExportableWallet,
         walletKmsInfo,
         walletPrivateJwk,
         walletPublicJwk,

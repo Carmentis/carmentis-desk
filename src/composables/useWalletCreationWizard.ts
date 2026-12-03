@@ -17,10 +17,11 @@ import {useAppStore} from '../stores/appStore.ts';
 import {useStrongholdStore} from '../stores/strongholdStore.ts';
 import {describeKmsError, getKeyCreationSchema, useKmsStore} from '../stores/useKmsStore.ts';
 import {useJsonSchemaForm} from './useJsonSchemaForm.ts';
+import {decodeNativePrivateKey, encodeNativePrivateKey} from '../utils/nativePrivateKey.ts';
 
 export type KeyCustody = 'local' | 'kms';
 export type KmsKeySource = 'create' | 'existing';
-export type LocalKeyMethod = 'passphrase' | 'seed' | 'jwk';
+export type LocalKeyMethod = 'passphrase' | 'seed' | 'privateKey' | 'jwk';
 
 export const WIZARD_STEPS = [
     {value: 1, label: 'Basics'},
@@ -71,6 +72,11 @@ function createWalletCreationWizard() {
     const passphrase = ref('');
     const jwkInput = ref('');
     const isJwkValid = ref(false);
+    // a native private key: its scheme comes from its encoding, or from `schemeId` for a bare hex key
+    const privateKeyInput = ref('');
+    const isPrivateKeyValid = ref(false);
+    // set by the private key field once the key is decoded (shown in the review)
+    const privateKeySchemeLabel = ref('');
 
     function generateSeed() {
         seed.value = new SeedEncoder().encode(WalletCrypto.generateWallet().getSeedAsBytes());
@@ -84,6 +90,7 @@ function createWalletCreationWizard() {
         switch (localMethod.value) {
             case 'passphrase': return passphrase.value.trim() !== '';
             case 'seed': return seed.value.trim() !== '';
+            case 'privateKey': return isPrivateKeyValid.value;
             case 'jwk': return isJwkValid.value;
         }
     });
@@ -169,6 +176,7 @@ function createWalletCreationWizard() {
     const localMethodLabels: Record<LocalKeyMethod, string> = {
         passphrase: 'Passphrase (BIP39)',
         seed: 'Seed',
+        privateKey: 'Imported private key',
         jwk: 'Imported JWK',
     };
     const schemeLabel = computed(() => SIGNATURE_SCHEME_OPTIONS.find(o => o.value === schemeId.value)?.label ?? '');
@@ -201,7 +209,8 @@ function createWalletCreationWizard() {
                 {label: 'Private key', value: 'Stored on this device'},
                 {label: 'Method', value: localMethodLabels[localMethod.value]},
             );
-            if (localMethod.value !== 'jwk') rows.push({label: 'Signature algorithm', value: schemeLabel.value});
+            if (localMethod.value === 'privateKey') rows.push({label: 'Signature algorithm', value: privateKeySchemeLabel.value});
+            else if (localMethod.value !== 'jwk') rows.push({label: 'Signature algorithm', value: schemeLabel.value});
         }
         return rows;
     });
@@ -217,6 +226,10 @@ function createWalletCreationWizard() {
             }
             case 'seed':
                 return {keyType: KeyType.SEED, schemeId: schemeId.value, seed: seed.value.trim()};
+            case 'privateKey': {
+                const sk = await decodeNativePrivateKey(privateKeyInput.value, schemeId.value);
+                return {keyType: KeyType.PRIVATE_KEY, privateKey: await encodeNativePrivateKey(sk)};
+            }
             case 'jwk': {
                 const sk = await JwkPrivateSignatureKey.fromJwk(JSON.parse(jwkInput.value));
                 return {keyType: KeyType.JWK, jwk: sk.getPrivateJwk()};
@@ -278,6 +291,7 @@ function createWalletCreationWizard() {
         walletName, network,
         custody, hasKmsServers,
         localMethod, schemeId, seed, passphrase, jwkInput, isJwkValid, generateSeed, generatePassphrase,
+        privateKeyInput, isPrivateKeyValid, privateKeySchemeLabel,
         kmsServers, kmsServerUrl, kmsServer, kmsPlugins, isLoadingPlugins, pluginsError, kmsPluginId, kmsPlugin,
         kmsLabel, kmsSource, kmsWalletId, kmsApiKey, paramsForm, loadPlugins, pluginIconUrl: kmsStore.pluginIconUrl,
         summary, isCreating, submit,

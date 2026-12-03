@@ -43,7 +43,9 @@ const showJwk = computed(() => isJwkWallet.value && format.value === 'jwk');
 
 const keyTypeLabel = computed(() => {
     if (isKmsWallet.value) return 'Key managed by a Carmentis KMS';
-    return walletKeyType.value === KeyType.JWK ? 'Imported JWK key' : 'Standard wallet key';
+    if (walletKeyType.value === KeyType.JWK) return 'Imported JWK key';
+    if (walletKeyType.value === KeyType.PRIVATE_KEY) return 'Imported private key';
+    return 'Standard wallet key';
 });
 
 const asJson = (jwk: unknown) => (jwk ? JSON.stringify(jwk, null, 2) : '');

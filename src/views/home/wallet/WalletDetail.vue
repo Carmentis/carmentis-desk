@@ -34,7 +34,7 @@ const router = useRouter();
 const {deleteWalletById, shouldDisplayOrganizations} = useAppStore();
 
 const walletId = computed(() => Number(route.params.walletId));
-const {wallet, isKmsWallet, walletKmsInfo} = useWalletStore(walletId.value);
+const {wallet, isKmsWallet, isExportableWallet, walletKmsInfo} = useWalletStore(walletId.value);
 const {deleteWalletWithKms} = useKmsWalletDeletion();
 
 // The wallet arrives asynchronously and a missing wallet looks the same as a loading one:
@@ -68,12 +68,12 @@ async function exportToFile(password: string) {
     }
 }
 
-// the private key of a KMS wallet can't be put in a file
+// the private key of a KMS wallet, or one imported as a raw private key, can't be put in a file
 const menuItems = computed<MenuItem[]>(() => [
     {
         label: 'Export wallet',
         icon: 'pi pi-download',
-        visible: !isKmsWallet.value,
+        visible: isExportableWallet.value,
         command: () => { exportError.value = ''; showExportDialog.value = true; },
     },
     { label: 'Delete wallet', icon: 'pi pi-trash', class: 'text-danger', command: () => showDeleteDialog.value = true },
