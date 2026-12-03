@@ -5,6 +5,7 @@ import {KeyType} from '../types/types.ts';
 
 /**
  * Deletion of a KMS wallet: the wallet is destroyed on the KMS first, then removed from this device.
+ * A wallet given by the KMS administrator (no admin key) is only removed locally.
  * If the KMS refuses, nothing is deleted locally, so the user keeps the access to the wallet.
  */
 export function useKmsWalletDeletion() {
@@ -15,7 +16,7 @@ export function useKmsWalletDeletion() {
     async function deleteWalletWithKms(walletId: number) {
         const wallet = await appStore.getWalletById(walletId);
         const key = await strongholdStore.getWalletPrivateKeyFromStronghold(wallet.privateKeyStrongholdId);
-        if (key.keyType === KeyType.KMS) {
+        if (key.keyType === KeyType.KMS && kmsStore.canAdministrate(key)) {
             await kmsStore.deleteKmsWallet(key);
         }
         await appStore.deleteWalletById(walletId);

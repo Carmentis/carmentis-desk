@@ -117,9 +117,9 @@ export const useKmsStore = defineStore("kms", () => {
         if (server) pluginsCache.value.delete(server.url);
     }
 
-    async function adminFor(key: Pick<KmsKey, "serverUrl" | "adminKey">) {
-        const adminKey = await WalletUtils.getPrivateKeyFromSeedAndSignatureScheme(key.adminKey.seed, key.adminKey.schemeId);
-        return new KmsWalletAdmin(client(key.serverUrl), adminKey);
+    async function adminFor(serverUrl: string, key: NonNullable<KmsKey["adminKey"]>) {
+        const adminKey = await WalletUtils.getPrivateKeyFromSeedAndSignatureScheme(key.seed, key.schemeId);
+        return new KmsWalletAdmin(client(serverUrl), adminKey);
     }
 
     /**
@@ -131,7 +131,7 @@ export const useKmsStore = defineStore("kms", () => {
             schemeId: ADMIN_KEY_SCHEME,
             seed: new SeedEncoder().encode(WalletCrypto.generateWallet().getSeedAsBytes()),
         };
-        const admin = await adminFor({serverUrl: url, adminKey});
+        const admin = await adminFor(url, adminKey);
         const created = await admin.createWallet({
             pluginId: request.pluginId,
             params: request.params,
@@ -149,9 +149,33 @@ export const useKmsStore = defineStore("kms", () => {
         };
     }
 
+    /**
+     * Links Desk to a wallet the KMS administrator created: no wallet is created, and Desk has no admin key.
+     * The credentials are checked against the KMS, which also gives the plugin, label and public key.
+     */
+    async function importKmsWallet(url: string, walletId: string, apiKey: string): Promise<KmsKey> {
+        const wallet = client(url).wallet(walletId.trim(), apiKey.trim());
+        const info = await wallet.getWallet();
+        return {
+            keyType: KeyType.KMS,
+            serverUrl: url,
+            kmsWalletId: info.id,
+            apiKey: apiKey.trim(),
+            pluginId: info.pluginId,
+            label: info.label,
+            publicJwk: info.publicJwk,
+        };
+    }
+
+    /** Whether Desk can administer (and so destroy) the wallet on the KMS. */
+    function canAdministrate(key: KmsKey): boolean {
+        return !!key.adminKey;
+    }
+
     /** Destroys the wallet on the KMS (private key, actor seed and API key). An already deleted wallet is not an error. */
     async function deleteKmsWallet(key: KmsKey) {
-        const admin = await adminFor(key);
+        if (!key.adminKey) throw new Error("Desk has no administration key for this KMS wallet.");
+        const admin = await adminFor(key.serverUrl, key.adminKey);
         try {
             await admin.deleteWallet(key.kmsWalletId);
         } catch (e) {
@@ -173,6 +197,8 @@ export const useKmsStore = defineStore("kms", () => {
         addServer,
         removeServer,
         createKmsWallet,
+        importKmsWallet,
+        canAdministrate,
         deleteKmsWallet,
         toPrivateKey,
     };

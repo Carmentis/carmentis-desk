@@ -5,7 +5,7 @@ import Button from 'primevue/button';
 import { useTimeoutFn } from '@vueuse/core';
 import { useQuery } from '@tanstack/vue-query';
 import { useToast } from 'primevue/usetoast';
-import * as orgRepo from '../../../../db/repositories/organizationRepository.ts';
+import { DeskDatabase } from '../../../../db/DeskDatabase.ts';
 import { useCurrentOrganization } from '../../../../composables/useCurrentOrganization.ts';
 import { useCurrentWallet } from '../../../../composables/useCurrentWallet.ts';
 import { useAppStore } from '../../../../stores/appStore.ts';
@@ -97,7 +97,7 @@ async function confirmDeleteOrganization() {
     isDeleting.value = true;
     try {
         showDeletionDialog.value = false;
-        await orgRepo.deleteOrganizationById(orgId.value);
+        await DeskDatabase.deleteOrganizationById(orgId.value);
         toast.add({
             severity: 'success',
             summary: 'Organization deleted',

@@ -7,6 +7,7 @@ import UiCard from '../../../components/ui/UiCard.vue';
 import SegmentedControl from '../../../components/ui/SegmentedControl.vue';
 import FieldNameAndDescription from '../../../components/utils/FieldNameAndDescription.vue';
 import JwkKeyField from '../JwkKeyField.vue';
+import PrivateKeyField from '../PrivateKeyField.vue';
 import type {SegmentedOption} from '../../../components/ui/types.ts';
 import {
     SIGNATURE_SCHEME_OPTIONS,
@@ -14,18 +15,22 @@ import {
     type LocalKeyMethod,
 } from '../../../composables/useWalletCreationWizard.ts';
 
-const {localMethod, schemeId, seed, passphrase, jwkInput, isJwkValid, generateSeed, generatePassphrase} =
-    useWalletCreationWizard();
+const {
+    localMethod, schemeId, seed, passphrase, jwkInput, isJwkValid, generateSeed, generatePassphrase,
+    privateKeyInput, isPrivateKeyValid, privateKeySchemeLabel,
+} = useWalletCreationWizard();
 
 const METHODS: SegmentedOption<LocalKeyMethod>[] = [
     {value: 'passphrase', label: 'Passphrase', icon: 'pi-list'},
     {value: 'seed', label: 'Seed', icon: 'pi-key'},
+    {value: 'privateKey', label: 'Private key', icon: 'pi-lock'},
     {value: 'jwk', label: 'Import JWK', icon: 'pi-file-import'},
 ];
 
 const DESCRIPTIONS: Record<LocalKeyMethod, string> = {
     passphrase: 'Recommended. 12 words from which the private key is derived: easy to write down and back up.',
     seed: 'A raw seed from which the private key is derived.',
+    privateKey: 'An existing Carmentis private signature key, used directly: no seed nor passphrase.',
     jwk: 'An existing private key in JWK format, generated elsewhere or here.',
 };
 
@@ -43,6 +48,15 @@ const {copy: copySecret, copied: secretCopied} = useClipboard({copiedDuring: 200
 
             <!-- JWK -->
             <JwkKeyField v-if="localMethod === 'jwk'" v-model="jwkInput" v-model:valid="isJwkValid" />
+
+            <!-- Private key -->
+            <PrivateKeyField
+                v-else-if="localMethod === 'privateKey'"
+                v-model="privateKeyInput"
+                v-model:valid="isPrivateKeyValid"
+                v-model:scheme-id="schemeId"
+                v-model:scheme-label="privateKeySchemeLabel"
+            />
 
             <!-- Seed / Passphrase -->
             <template v-else>

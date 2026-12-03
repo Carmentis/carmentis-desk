@@ -34,7 +34,7 @@ const router = useRouter();
 const {deleteWalletById, shouldDisplayOrganizations} = useAppStore();
 
 const walletId = computed(() => Number(route.params.walletId));
-const {wallet, isKmsWallet, walletKmsInfo} = useWalletStore(walletId.value);
+const {wallet, isKmsWallet, isExportableWallet, walletKmsInfo} = useWalletStore(walletId.value);
 const {deleteWalletWithKms} = useKmsWalletDeletion();
 
 // The wallet arrives asynchronously and a missing wallet looks the same as a loading one:
@@ -68,12 +68,12 @@ async function exportToFile(password: string) {
     }
 }
 
-// the private key of a KMS wallet can't be put in a file
+// the private key of a KMS wallet, or one imported as a raw private key, can't be put in a file
 const menuItems = computed<MenuItem[]>(() => [
     {
         label: 'Export wallet',
         icon: 'pi pi-download',
-        visible: !isKmsWallet.value,
+        visible: isExportableWallet.value,
         command: () => { exportError.value = ''; showExportDialog.value = true; },
     },
     { label: 'Delete wallet', icon: 'pi pi-trash', class: 'text-danger', command: () => showDeleteDialog.value = true },
@@ -85,7 +85,7 @@ const alsoDeleteOnKms = ref(true);
 async function deleteWallet() {
     isDeleting.value = true;
     try {
-        if (isKmsWallet.value && alsoDeleteOnKms.value) {
+        if (isKmsWallet.value && walletKmsInfo.value?.canAdministrate && alsoDeleteOnKms.value) {
             await deleteWalletWithKms(walletId.value);
         } else {
             await deleteWalletById(walletId.value);
@@ -163,7 +163,7 @@ const tabs = computed<TabItem[]>(() => [
             :loading="isDeleting"
             @confirm="deleteWallet"
         >
-            <div v-if="isKmsWallet" class="flex items-start gap-3">
+            <div v-if="isKmsWallet && walletKmsInfo?.canAdministrate" class="flex items-start gap-3">
                 <Checkbox v-model="alsoDeleteOnKms" input-id="delete-on-kms" binary :disabled="isDeleting" />
                 <label for="delete-on-kms" class="text-sm">
                     <span class="block font-medium text-fg">Also destroy the wallet on the KMS</span>
@@ -173,6 +173,9 @@ const tabs = computed<TabItem[]>(() => [
                     </span>
                 </label>
             </div>
+            <p v-else-if="isKmsWallet" class="text-sm text-fg-muted">
+                This wallet was created by the KMS administrator: it stays on the KMS, only this device loses its access.
+            </p>
         </ConfirmActionDialog>
     </div>
 

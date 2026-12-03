@@ -122,7 +122,11 @@ export class DeskDatabase {
     }
 
     static deleteOrganizationById(organizationId: number) {
-        return this.organizationTable.where({id: organizationId}).delete();
+        return db.transaction('rw', [this.organizationTable, this.nodeTable, this.applicationTable], async () => {
+            await this.nodeTable.where({organizationId}).delete();
+            await this.applicationTable.where({organizationId}).delete();
+            await this.organizationTable.where({id: organizationId}).delete();
+        });
     }
 
     static async getApplicationById(applicationId: number) {

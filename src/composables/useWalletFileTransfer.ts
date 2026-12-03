@@ -23,12 +23,22 @@ export class KmsWalletNotExportableError extends Error {
     }
 }
 
+/** Raised when exporting a wallet imported from a raw private key: the wallet file format only holds seeds and JWKs. */
+export class PrivateKeyWalletNotExportableError extends Error {
+    constructor() {
+        super('This wallet was imported from a private key: wallet files cannot hold it yet. Back up the private key instead.');
+        this.name = 'PrivateKeyWalletNotExportableError';
+    }
+}
+
 function toExportedKey(key: WalletKey): ExportedKey {
     switch (key.keyType) {
         case KeyType.SEED:
             return {keyType: SdkKeyType.SEED, schemeId: key.schemeId, seed: key.seed, passphrase: key.passphrase};
         case KeyType.JWK:
             return {keyType: SdkKeyType.JWK, jwk: key.jwk as {kty: string}};
+        case KeyType.PRIVATE_KEY:
+            throw new PrivateKeyWalletNotExportableError();
         case KeyType.KMS:
             throw new KmsWalletNotExportableError();
     }
@@ -63,7 +73,7 @@ export function useWalletFileTransfer() {
     /** Asks where to save the file, then writes the encrypted wallet. Returns the path, or undefined if cancelled. */
     async function exportWallet(walletId: number, password: string): Promise<string | undefined> {
         const wallet = await appStore.getWalletById(walletId);
-        // fails before asking for a path when the key can't be exported (KMS wallets)
+        // fails before asking for a path when the key can't be exported (KMS and private key wallets)
         const key = await strongholdStore.getWalletPrivateKeyFromStronghold(wallet.privateKeyStrongholdId);
         const privateKey = toExportedKey(key);
 
