@@ -1,3 +1,16 @@
+# [1.43.0](https://github.com/Carmentis/carmentis-desk/compare/v1.42.2...v1.43.0) (2026-12-03)
+
+
+### Bug Fixes
+
+* cascade organization deletion ([806212c](https://github.com/Carmentis/carmentis-desk/commit/806212c63927d1960793e2f81ba35ea2a5de1faa))
+
+
+### Features
+
+* import existing KMS wallets ([0860a65](https://github.com/Carmentis/carmentis-desk/commit/0860a65a8c3c280206c77ba1dc822fd7b275b792))
+* import wallets from private keys ([d7a4593](https://github.com/Carmentis/carmentis-desk/commit/d7a459319b63814f843e7aa2b187a09b141d9a06))
+
 ## [1.42.2](https://github.com/Carmentis/carmentis-desk/compare/v1.42.1...v1.42.2) (2026-11-27)
 
 
