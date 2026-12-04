@@ -28,7 +28,7 @@ responder.onMessage((message) => {
 });
 
 function closeConnect() {
-    responder.close();
+    responder.close().catch((e) => console.warn('Unable to close relay session:', e));
 }
 
 onMounted(async () => {

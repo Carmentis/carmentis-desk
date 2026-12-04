@@ -12,8 +12,8 @@ importers:
         specifier: ^2.1.1
         version: 2.1.1
       '@cmts-dev/carmentis-relay-client':
-        specifier: ^1.2.0
-        version: 1.2.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+        specifier: ^2.0.0
+        version: 2.0.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@cmts-dev/carmentis-sdk-core':
         specifier: '1.17'
         version: 1.17.0(typescript@5.6.3)
@@ -302,8 +302,8 @@ packages:
     resolution: {integrity: sha512-qXZBFaWVeeWaOm0wHIRuDnN1Cpe+TrHB4FFWloBBmRw+9taWDi4FuJtk011391uTW8CEh9Y3mMV3yUt+B32oTg==}
     deprecated: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
 
-  '@cmts-dev/carmentis-relay-client@1.2.0':
-    resolution: {integrity: sha512-Oq4ZDEFiNRaF3vU3ov0tTcSCshfOds64mEoICum21CHUV5D1b6+bXK5l3cfM6MYj3L6B/NettkGA6AJpPvOY4w==}
+  '@cmts-dev/carmentis-relay-client@2.0.0':
+    resolution: {integrity: sha512-UIVkScul82NMLpiZZM5J6BmH1x7oGf+DY6+WReR1pXxQghciObe0dvYqvFEqh0AjxO4/MyRA66HilHSU5N61dA==}
 
   '@cmts-dev/carmentis-sdk-core@1.17.0':
     resolution: {integrity: sha512-k0Xeudm3akZCO4T8aKrptISIGHDW5v+ti8JyNGm0Kkpmw4IcrS1BgJfqKhqncpXYIz8ZLQYThbor7zzGNoIttg==}
@@ -1806,6 +1806,9 @@ packages:
 
   axios@1.21.1:
     resolution: {integrity: sha512-6eI5Q/Y4u/Um9dDlsRoq5pY2rxnUTv+L4PpLitnbk/i4jb3MxLZ5CsN5Ih3IysbeRYK4pR+P7qfMsOQl9fwwFQ==}
+
+  axios@1.22.0:
+    resolution: {integrity: sha512-lVasoE0YvI6ep7jo1dAsukB7lV6VO7uqQZv03ylIc4g7Y2Vamnl0Fim+EBPgp24gUPgqbDXRAMvynAW4KK119g==}
 
   balanced-match@1.0.2:
     resolution: {integrity: sha512-3oSeUO0TMV67hN1AmbXsK4yaqU7tjiHlbxRDZOpH0KW9+CeX4bRAaX0Anxt0tx2MrpRpWwQaPwIlISEJhYU5Pw==}
@@ -3849,9 +3852,9 @@ snapshots:
       multiformats: 9.9.0
       uint8arrays: 3.1.1
 
-  '@cmts-dev/carmentis-relay-client@1.2.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
+  '@cmts-dev/carmentis-relay-client@2.0.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
     dependencies:
-      axios: 1.21.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      axios: 1.22.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       socket.io-client: 4.8.4(supports-color@7.2.0)
     transitivePeerDependencies:
       - bufferutil
@@ -5439,6 +5442,15 @@ snapshots:
       form-data: 4.0.6
       https-proxy-agent: 5.0.1(supports-color@7.2.0)
       proxy-from-env: 2.1.0
+    transitivePeerDependencies:
+      - debug
+      - supports-color
+
+  axios@1.22.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0):
+    dependencies:
+      follow-redirects: 1.16.3(debug@4.4.3(supports-color@7.2.0))
+      form-data: 4.0.6
+      https-proxy-agent: 5.0.1(supports-color@7.2.0)
     transitivePeerDependencies:
       - debug
       - supports-color
