@@ -12,6 +12,14 @@ export interface JwkAlgorithmGroup {
     items: JwkAlgorithmOption[];
 }
 
+// FIPS 205 parameter sets: SLH-DSA-<hash>-<security bits><s|f>
+const SLH_DSA_HASHES = ['SHA2', 'SHAKE'] as const;
+const SLH_DSA_LEVELS = [128, 192, 256] as const;
+const SLH_DSA_VARIANTS = [
+    { suffix: 's', name: 'small', speed: 'smaller signatures, slower to sign' },
+    { suffix: 'f', name: 'fast', speed: 'faster to sign, larger signatures' },
+] as const;
+
 /** The algorithms the SDK can generate a JWK for, by family. */
 export const JWK_ALGORITHM_GROUPS: JwkAlgorithmGroup[] = [
     {
@@ -48,6 +56,14 @@ export const JWK_ALGORITHM_GROUPS: JwkAlgorithmGroup[] = [
             { value: 'ML-DSA-65', label: 'ML-DSA-65', hint: 'Post-quantum signature (NIST FIPS 204), security level 3.' },
             { value: 'ML-DSA-87', label: 'ML-DSA-87', hint: 'Post-quantum signature (NIST FIPS 204), security level 5.' },
         ],
+    },
+    {
+        label: 'Post-quantum (hash-based)',
+        items: SLH_DSA_HASHES.flatMap((hash) => SLH_DSA_LEVELS.flatMap((bits) => SLH_DSA_VARIANTS.map(({ suffix, name, speed }) => ({
+            value: `SLH-DSA-${hash}-${bits}${suffix}` as JwkSignatureAlgorithmName,
+            label: `SLH-DSA-${hash}-${bits}${suffix}`,
+            hint: `Stateless hash-based signature (NIST FIPS 205), ${bits}-bit security, ${name}: ${speed}.`,
+        })))),
     },
 ];
 
