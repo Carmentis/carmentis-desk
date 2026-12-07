@@ -1,3 +1,10 @@
+## [1.43.1](https://github.com/Carmentis/carmentis-desk/compare/v1.43.0...v1.43.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* bump relay client 2.0 ([7329e6d](https://github.com/Carmentis/carmentis-desk/commit/7329e6d5ff3f570bf4b1a6f3bf405dd62d628aa5))
+
 # [1.43.0](https://github.com/Carmentis/carmentis-desk/compare/v1.42.2...v1.43.0) (2026-12-03)
 
 
