@@ -24,7 +24,7 @@ const METHODS: SegmentedOption<LocalKeyMethod>[] = [
     {value: 'passphrase', label: 'Passphrase', icon: 'pi-list'},
     {value: 'seed', label: 'Seed', icon: 'pi-key'},
     {value: 'privateKey', label: 'Private key', icon: 'pi-lock'},
-    {value: 'jwk', label: 'Import JWK', icon: 'pi-file-import'},
+    {value: 'jwk', label: 'JWK', icon: 'pi-file-import'},
 ];
 
 const DESCRIPTIONS: Record<LocalKeyMethod, string> = {
