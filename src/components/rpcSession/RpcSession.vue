@@ -6,7 +6,7 @@ import UiCard from '../ui/UiCard.vue';
 import StatusBadge from '../ui/StatusBadge.vue';
 import { useToast } from 'primevue/usetoast';
 import * as v from 'valibot';
-import { Responder } from '@cmts-dev/carmentis-relay-client';
+import { RelayError, Responder } from '@cmts-dev/carmentis-relay-client';
 import { JsonRpc } from '@cmts-dev/carmentis-sdk-json-rpc';
 import type { Component } from 'vue';
 import { rpcMethodRegistry } from './rpcMethodRegistry.ts';
@@ -46,11 +46,42 @@ const activeRequest = ref<ActiveRequest | null>(null);
 function closeConnect() {
     setTimeout(() => {
         wantsToClose.value = true;
-        responder.close();
+        responder.close().catch((e) => console.warn('Unable to close relay session:', e));
         navigation.goToHome()
     }, 300);
 }
 
+// Temporary connection losses are handled by the client (automatic resume).
+responder.onDisconnected(() => {
+    toast.add({
+        severity: 'warn',
+        summary: 'Connection interrupted',
+        detail: 'Trying to reconnect to the relay…',
+        life: 3000,
+    });
+});
+
+responder.onReconnected(() => {
+    toast.add({ severity: 'success', summary: 'Reconnected to relay', life: 2000 });
+});
+
+responder.onError((error) => {
+    console.error('Relay error:', error);
+});
+
+// The session was ended by the initiator, or expired on the relay.
+responder.onSessionClosed(({ reason, detail }) => {
+    if (wantsToClose.value || reason === 'closed') return;
+    wantsToClose.value = true;
+    toast.add({
+        severity: reason === 'timeout' ? 'error' : 'info',
+        summary: reason === 'timeout' ? 'Session expired' : 'Session closed by the application',
+        detail: detail ?? undefined,
+        life: 4000,
+    });
+});
+
+// Fires once, when the client is definitively closed (not on temporary network loss).
 responder.onClose(() => {
     if (!wantsToClose.value) {
         toast.add({
@@ -75,7 +106,7 @@ responder.onClose(() => {
  *       - Invalid params  → -32602 invalidParams (Valibot schema failure)
  *       - Valid request   → set activeRequest, render the handler component
  */
-responder.onMessage((message) => {
+responder.onMessage(async (message) => {
     const parsed = JsonRpc.parseRequest(message);
     if (!parsed.ok) {
         console.warn('Invalid JSON-RPC request received:', message, parsed.error);
@@ -87,26 +118,27 @@ responder.onMessage((message) => {
 
     // Inline method: no user interaction required
     if (method === 'ping') {
-        responder.send(JsonRpc.success(id, { ts: Date.now() })).then(closeConnect);
+        await responder.send(JsonRpc.success(id, { ts: Date.now() }));
+        closeConnect();
         return;
     }
 
     // Inline method: discover available methods
     if (method === 'discover') {
-        responder.send(JsonRpc.success(id, { methods: Object.keys(rpcMethodRegistry) }));
+        await responder.send(JsonRpc.success(id, { methods: Object.keys(rpcMethodRegistry) }));
         return;
     }
 
     const methodDef = rpcMethodRegistry[method];
     if (!methodDef) {
-        responder.send(JsonRpc.methodNotFound(id, 'Method not found'));
+        await responder.send(JsonRpc.methodNotFound(id, 'Method not found'));
         return;
     }
 
     const result = v.safeParse(methodDef.schema, params);
     if (!result.success) {
         console.warn(`Invalid params for ${method}:`, result.issues);
-        responder.send(JsonRpc.invalidParams(id, `Invalid params for ${method}`));
+        await responder.send(JsonRpc.invalidParams(id, `Invalid params for ${method}`));
         return;
     } else {
         console.log(`Valid params for ${method}:`, result.output);
@@ -130,7 +162,19 @@ async function onMethodDone(result: Record<string, unknown>) {
 
 onMounted(async () => {
     wantsToClose.value = false;
-    await responder.join();
+    try {
+        await responder.join();
+    } catch (e) {
+        wantsToClose.value = true;
+        const detail =
+            e instanceof RelayError && e.code === 'session-not-found'
+                ? 'This session does not exist or has expired.'
+                : e instanceof Error
+                  ? e.message
+                  : String(e);
+        toast.add({ severity: 'error', summary: 'Unable to join the relay session', detail });
+        navigation.goToHome();
+    }
 });
 </script>
 
