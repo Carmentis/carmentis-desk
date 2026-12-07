@@ -1,3 +1,10 @@
+# [1.44.0](https://github.com/Carmentis/carmentis-desk/compare/v1.43.1...v1.44.0) (2026-12-07)
+
+
+### Features
+
+* add SLH-DSA JWK algorithms ([e2fa534](https://github.com/Carmentis/carmentis-desk/commit/e2fa534841727a9f21b822a5d739696ec81ae0a1))
+
 ## [1.43.1](https://github.com/Carmentis/carmentis-desk/compare/v1.43.0...v1.43.1) (2026-12-07)
 
 
