@@ -1,3 +1,10 @@
+# [1.45.0](https://github.com/Carmentis/carmentis-desk/compare/v1.44.1...v1.45.0) (2026-12-10)
+
+
+### Features
+
+* transfer account ownership ([63b77f7](https://github.com/Carmentis/carmentis-desk/commit/63b77f7dcc5de857a098e99ac317f61e0a545f27))
+
 ## [1.44.1](https://github.com/Carmentis/carmentis-desk/compare/v1.44.0...v1.44.1) (2026-12-07)
 
 
