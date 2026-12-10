@@ -74,6 +74,11 @@ export interface TransferTokensParams {
     amount: CMTSToken;
 }
 
+export interface TransferAccountOwnershipParams {
+    /** Encoded public key of the new owner of the account. */
+    newOwnerPublicKey: string;
+}
+
 export interface PublishCustomJsonParams {
     orgId: number;
     json: Record<string, unknown>;
@@ -336,6 +341,39 @@ async function creditExistingAccount(ctx: OnChainContext, receiverAccountHash: H
         privateReference: '',
         account: receiverAccountHash.toBytes(),
     });
+    await sealAndPublish(ctx, mb);
+    return mb.getHash();
+}
+
+/**
+ * Transfers the ownership of the wallet's account to another public key.
+ *
+ * The microblock is signed with the current key (the one declared by the account); once published,
+ * only the new key can sign for the account. The new key must not be associated with an account yet.
+ */
+export async function transferAccountOwnership(ctx: OnChainContext, params: TransferAccountOwnershipParams) {
+    const encoder = CryptoEncoderFactory.defaultStringSignatureEncoder();
+    const newOwnerPk = await encoder.decodePublicKey(params.newOwnerPublicKey);
+
+    let alreadyUsed = true;
+    try {
+        await ctx.provider.getAccountIdByPublicKey(newOwnerPk);
+    } catch {
+        alreadyUsed = false;
+    }
+    if (alreadyUsed) throw new Error('This public key is already associated with an account.');
+
+    const account = await ctx.provider.loadAccountVirtualBlockchain(Hash.from(ctx.accountId));
+    const mb = await account.createMicroblock();
+    mb.addSections([
+        {
+            type: SectionType.ACCOUNT_PUBLIC_KEY,
+            publicKey: await newOwnerPk.getPublicKeyAsBytes(),
+            schemeId: newOwnerPk.getSignatureSchemeId(),
+        },
+        // an account microblock must hold at least one section besides the public key
+        { type: SectionType.CUSTOM },
+    ]);
     await sealAndPublish(ctx, mb);
     return mb.getHash();
 }

@@ -21,6 +21,7 @@ import SectionTabs from "../../../components/ui/SectionTabs.vue";
 import EmptyState from "../../../components/ui/EmptyState.vue";
 import SkeletonBlock from "../../../components/ui/SkeletonBlock.vue";
 import ConfirmActionDialog from "../../../components/ui/ConfirmActionDialog.vue";
+import WalletDetailTransferOwnershipDialog from "./WalletDetailTransferOwnershipDialog.vue";
 import WalletPasswordDialog from "../../../components/wallet/WalletPasswordDialog.vue";
 import {useWalletFileTransfer} from "../../../composables/useWalletFileTransfer.ts";
 import {useKmsWalletDeletion} from "../../../composables/useKmsWalletDeletion.ts";
@@ -68,6 +69,9 @@ async function exportToFile(password: string) {
     }
 }
 
+// ---- transfer ownership of the account ----
+const showTransferOwnershipDialog = ref(false);
+
 // the private key of a KMS wallet, or one imported as a raw private key, can't be put in a file
 const menuItems = computed<MenuItem[]>(() => [
     {
@@ -76,6 +80,7 @@ const menuItems = computed<MenuItem[]>(() => [
         visible: isExportableWallet.value,
         command: () => { exportError.value = ''; showExportDialog.value = true; },
     },
+    { label: 'Transfer ownership', icon: 'pi pi-key', command: () => showTransferOwnershipDialog.value = true },
     { label: 'Delete wallet', icon: 'pi pi-trash', class: 'text-danger', command: () => showDeleteDialog.value = true },
 ]);
 
@@ -146,6 +151,8 @@ const tabs = computed<TabItem[]>(() => [
                 <WalletDetailConnectivity v-else-if="active === 'connectivity'"/>
             </template>
         </SectionTabs>
+
+        <WalletDetailTransferOwnershipDialog v-model:isOpen="showTransferOwnershipDialog" />
 
         <WalletPasswordDialog
             v-model:visible="showExportDialog"

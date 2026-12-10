@@ -148,6 +148,20 @@ export function useOnChainActions() {
         }),
     });
 
+    const { mutateAsync: transferAccountOwnership, isPending: isTransferringOwnership } = useMutation({
+        mutationFn: async (params: ops.TransferAccountOwnershipParams) =>
+            ops.transferAccountOwnership(await createOnChainContext(), params),
+        onSuccess: () => toast.add({
+            severity: 'success',
+            summary: 'Ownership transferred',
+            detail: 'The account now belongs to the new public key',
+            life: 5000,
+        }),
+        onError: (e) => toast.add({
+            severity: 'error', summary: 'Error transferring ownership', detail: errorDetail(e), life: 5000,
+        }),
+    });
+
     const { mutateAsync: publishCustomJsonAsync, isPending: isPublishingCustomJson } = useMutation({
         mutationFn: async (params: ops.PublishCustomJsonParams) =>
             ops.publishCustomJson(await createOnChainContext(), params),
@@ -169,6 +183,7 @@ export function useOnChainActions() {
         isUnstakingFromNode,
         isPublishingApplication,
         isTransferringTokens,
+        isTransferringOwnership,
         isPublishingCustomJson,
 
         // errors are already reported with a toast: these two do not rethrow (as before)
@@ -184,5 +199,6 @@ export function useOnChainActions() {
         unstakeFromNode: (params: ops.UnstakeFromNodeParams) => unstakeFromNodeAsync(params).then((r) => r.microblockHash),
         publishApplication,
         transferTokens,
+        transferAccountOwnership,
     };
 }
