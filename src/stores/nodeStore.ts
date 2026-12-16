@@ -4,9 +4,8 @@ import {DeskDatabase} from "../db/DeskDatabase.ts";
 import {useCurrentWallet} from "../composables/useCurrentWallet.ts";
 import {useCurrentOrganization} from "../composables/useCurrentOrganization.ts";
 import {computedAsync} from "@vueuse/core";
-import {Tendermint37Client} from "@cosmjs/tendermint-rpc";
 import {useQuery} from "@tanstack/vue-query";
-import {CMTSToken, EncoderFactory} from "@cmts-dev/carmentis-sdk-core";
+import {CMTSToken, NetworkProvider} from "@cmts-dev/carmentis-sdk-core";
 import {computed} from "vue";
 
 export const useNodeStore = (nodeId: number) => {
@@ -41,9 +40,8 @@ export const useNodeStore = (nodeId: number) => {
             return undefined;
         }
         const endpoint = nodeRpcEndpoint.value;
-        const client = await Tendermint37Client.connect(endpoint);
-        const status = await client.status();
-        return status.nodeInfo.network;
+        const statusResponse = await NetworkProvider.sendStatusQueryToNodeServer(endpoint);
+        return statusResponse.result.node_info.network;
     });
 
     // Node publication status
@@ -55,16 +53,14 @@ export const useNodeStore = (nodeId: number) => {
                 return null;
             }
             const endpoint = nodeRpcEndpoint.value;
-            const client = await Tendermint37Client.connect(endpoint);
-            const status = await client.status();
-            const pk = status.validatorInfo.pubkey;
+
+            const statusResponse = await NetworkProvider.sendStatusQueryToNodeServer(endpoint);
+            const { value: pk, type: pkType } = statusResponse.result.validator_info.pub_key;
             if (!pk) {
                 console.warn("Public key not found on node")
                 return null;
             }
-            const { data, algorithm } = pk;
-            const base64 = EncoderFactory.bytesToBase64Encoder();
-            return { pk: base64.encode(data), pkType: algorithm };
+            return { pk, pkType };
         }
     });
 

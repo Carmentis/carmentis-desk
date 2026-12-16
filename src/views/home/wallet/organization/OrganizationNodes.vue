@@ -4,8 +4,7 @@ import InputText from "primevue/inputtext";
 import {useToast} from "primevue/usetoast";
 import {useRoute} from "vue-router";
 import {computed, ref, watch} from "vue";
-import {Tendermint37Client} from "@cosmjs/tendermint-rpc";
-import {EncoderFactory} from "@cmts-dev/carmentis-sdk-core";
+import {NetworkProvider} from "@cmts-dev/carmentis-sdk-core";
 import {useCurrentOrganization} from "../../../../composables/useCurrentOrganization.ts";
 import {useCurrentWallet} from "../../../../composables/useCurrentWallet.ts";
 import {useNavigation} from "../../../../composables/useNavigation.ts";
@@ -46,13 +45,12 @@ watch(manualNodeRpcEndpoint, async () => {
     try {
         const endpoint = manualNodeRpcEndpoint.value;
         if (endpoint.trim().length !== 0) {
-            const client = await Tendermint37Client.connect(endpoint);
-            const status = await client.status();
-            const pk = status.validatorInfo.pubkey;
+            const statusResponse = await NetworkProvider.sendStatusQueryToNodeServer(endpoint);
+            const pk = statusResponse.result.validator_info.pub_key.value;
+
             if (pk) {
-                const b64 = EncoderFactory.bytesToBase64Encoder();
                 const nodeResult = await indexer.value.getValidatorNodes({
-                    public_key: b64.encode(pk.data),
+                    public_key: pk,
                 });
                 if (nodeResult.items.length === 0) throw new Error('Node not found in indexer');
                 toast.add({
