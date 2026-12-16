@@ -1,3 +1,10 @@
+## [1.45.1](https://github.com/Carmentis/carmentis-desk/compare/v1.45.0...v1.45.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* replaced calls to Tendermint37Client with NetworkProvider.sendStatusQueryToNodeServer() ([397bf3a](https://github.com/Carmentis/carmentis-desk/commit/397bf3a370c09a0b534f500dfef6a3f5123bc450))
+
 # [1.45.0](https://github.com/Carmentis/carmentis-desk/compare/v1.44.1...v1.45.0) (2026-12-10)
 
 
